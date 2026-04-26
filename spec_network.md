@@ -44,7 +44,7 @@ NUM_RES_BLOCKS = 6          # depth of residual tower
 GAMES_PER_ITERATION = 128   # self-play games per training iteration
 OPPONENT_POOL_SIZE = 10     # how many past checkpoints to keep as opponents
 TEMPERATURE = 1.0               # softmax temperature for move sampling (higher = more exploration)
-TEMPERATURE_CUTOFF = 15         # move number after which temperature drops to near-zero (greedy). Must be < CELL_BUDGET or it never triggers.
+TEMPERATURE_CUTOFF = 15         # per-player move number after which temperature drops to near-zero (greedy). Each player has their own counter; once a player has made TEMPERATURE_CUTOFF moves their remaining moves are greedy. Must be < CELL_BUDGET or it never triggers.
 
 # Training
 LEARNING_RATE = 1e-3
@@ -117,6 +117,7 @@ Raw logits of shape `(batch, GRID_SIZE²)`. During play, illegal moves (occupied
 ├── self_play.py        # SelfPlayRunner: runs games, collects experience
 ├── opponent_pool.py    # OpponentPool: manages past network checkpoints
 ├── checkpoint.py       # save/load checkpoint logic
+├── plot_metrics.py     # reads training_metrics.csv and plots training curves (stub)
 ├── tests_network.py    # test cases (see Test Cases section)
 ├── checkpoints/        # saved model checkpoints
 └── training_metrics.csv
@@ -135,12 +136,12 @@ The game files (`grid.py`, `main.py`, `data_logger.py`) are reused as-is from th
 For each self-play game:
 
 1. Instantiate a fresh `Grid`
-2. Randomly decide which network instance is first mover
+2. Alternate which network instance is first mover across games (game 0 → current network moves first, game 1 → opponent moves first, and so on)
 3. Alternate turns for `CELL_BUDGET * 2` total placements:
    - Build the input tensor from the current board state (from current player's perspective)
    - Forward pass through the current network to get logits
    - Mask occupied cells
-   - Sample a move using softmax with `TEMPERATURE` (or near-zero temperature after `TEMPERATURE_CUTOFF` moves)
+   - Sample a move using softmax with `TEMPERATURE` (or near-zero temperature once this player has made `TEMPERATURE_CUTOFF` moves — each player tracks their own count)
    - Place the cell on the board
    - Record `(board_state, move, player)` for each step
 4. Run `grid.step()` for `NUM_GENERATIONS` generations
@@ -165,6 +166,8 @@ if won:
     reward = 1.0 + MARGIN_WEIGHT * margin
 elif lost:
     reward = -1.0 + MARGIN_WEIGHT * margin
+
+# Ties never occur — TIE_WINNER always declares a winner, so no tie branch is needed.
 ```
 
 The margin is normalised by total board cells so it stays in a consistent range regardless of `GRID_SIZE`. `MARGIN_WEIGHT` keeps the win/loss signal dominant while giving the network a gradient signal to maximise score difference, not just win.
@@ -200,7 +203,7 @@ loss = -mean(log_prob * (reward - baseline))
 
 `opponent_pool.py` maintains a fixed-size pool of past network checkpoints. The current network is never in the pool — it only enters after a checkpoint is saved.
 
-- Pool is initialised with a randomly-playing agent (uniform distribution over legal moves) so training can start before any checkpoints exist
+- Pool is initialised with a randomly-playing agent (uniform distribution over legal moves) so training can start before any checkpoints exist. The random agent occupies one of the `OPPONENT_POOL_SIZE` slots and is rotated out like any other entry when the pool is full.
 - When a new checkpoint is added and the pool is full, the oldest entry is removed
 - During self-play, the opponent for each game is sampled uniformly at random from the pool
 - Pool state (list of checkpoint paths) is saved and restored with each checkpoint so training resumes correctly
@@ -250,7 +253,7 @@ All tests live in `tests_network.py` using `unittest`. Run with `python tests_ne
 - **Game length**: run one self-play game, assert the trajectory contains exactly `CELL_BUDGET * 2` steps.
 - **No illegal moves**: run 10 self-play games, assert no two placements in any game share the same cell index.
 - **Reward assignment**: run a game, assert every move by the winner has a positive reward and every move by the loser has a negative reward.
-- **First-mover alternation**: run two games, assert they alternate which colour moves first.
+- **First-mover alternation**: run two games, assert game 0 has the current network as first mover and game 1 has the opponent as first mover.
 
 ### Reward
 
@@ -313,6 +316,8 @@ Every `BENCHMARK_INTERVAL = 10` iterations, the current network plays `BENCHMARK
 - **Checkpoint 0**: the very first saved checkpoint from iteration `CHECKPOINT_INTERVAL`
 
 These win rates are logged separately in `training_metrics.csv` as `bench_random_wr` and `bench_checkpoint0_wr`. Unlike pool win rate (which rises with the pool), these are absolute measures — a network that beats the random agent 95% of the time at iteration 200 is objectively stronger than one that beats it 60% of the time at iteration 50, regardless of what the pool win rate looks like.
+
+On iterations where benchmark eval does not run, `bench_random_wr` and `bench_checkpoint0_wr` are left blank in the CSV row. `bench_checkpoint0_wr` is also left blank on any benchmark iteration where checkpoint 0 does not yet exist (i.e. before iteration `CHECKPOINT_INTERVAL` has been reached).
 
 Benchmark games are run with greedy move selection (temperature → 0) so results reflect the network's best play rather than its exploratory behaviour.
 
