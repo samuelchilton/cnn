@@ -1,3 +1,5 @@
+#top -pid $(pgrep -f trainer.py)
+
 # Board (must match game spec)
 GRID_SIZE = 20
 CELL_BUDGET = 20
@@ -14,9 +16,10 @@ TEMPERATURE = 1.0
 TEMPERATURE_CUTOFF = 15
 
 # Training
-LEARNING_RATE = 1e-3
+LEARNING_RATE = 1e-4
 BATCH_SIZE = 64
-EPOCHS_PER_ITERATION = 5
+#Reduced from initial value of 5. Caused loss function to explode
+EPOCHS_PER_ITERATION = 1
 MAX_ITERATIONS = 500
 
 # Reward
@@ -71,6 +74,7 @@ def reinforce_update(network, optimizer, batch, baseline):
 
     optimizer.zero_grad()
     loss.backward()
+    torch.nn.utils.clip_grad_norm_(network.parameters(), max_norm=1.0)
     optimizer.step()
 
     return loss.item()
