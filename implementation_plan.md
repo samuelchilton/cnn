@@ -4,7 +4,7 @@ Each step is self-contained and testable before moving on to the next. Steps ref
 
 ---
 
-## Step 1 — `trainer.py`: Constants and startup validation
+## ~~Step 1 — `trainer.py`: Constants and startup validation~~ ✅ DONE
 
 **Spec ref:** *Configuration Constants*, *Checkpointing* (config mismatch validation)
 
@@ -22,11 +22,11 @@ BENCHMARK_INTERVAL, BENCHMARK_GAMES
 
 Also add a startup assertion that enforces `TEMPERATURE_CUTOFF < CELL_BUDGET` (noted as a known issue in the spec). The rest of `trainer.py` is a stub at this stage — just `if __name__ == '__main__': pass`.
 
-**Verification:** `python3 trainer.py` runs without error.
+**Verification:** `python3 trainer.py` runs without error. ✅
 
 ---
 
-## Step 2 — `network.py`: `ResBlock` and `PolicyNetwork`
+## ~~Step 2 — `network.py`: `ResBlock` and `PolicyNetwork`~~ ✅ DONE
 
 **Spec ref:** *Network Architecture*
 
@@ -58,11 +58,11 @@ Takes a logits tensor `(batch, GRID_SIZE²)` and a `Grid` instance (or a boolean
 
 The perspective remapping (whose cells are in plane 0 vs plane 1) is handled in `self_play.py` in the next step — `network.py` is agnostic to colour.
 
-**Verification:** Instantiate the network, run a forward pass on a random `(4, 3, 20, 20)` tensor, assert output shape is `(4, 400)` and contains no NaNs.
+**Verification:** Instantiate the network, run a forward pass on a random `(4, 3, 20, 20)` tensor, assert output shape is `(4, 400)` and contains no NaNs. ✅
 
 ---
 
-## Step 3 — `self_play.py`: Board encoding helpers
+## ~~Step 3 — `self_play.py`: Board encoding helpers~~ ✅ DONE
 
 **Spec ref:** *Network Architecture — Input*, *Self-Play Runner — Game Loop*
 
@@ -86,11 +86,11 @@ Given a network, an input tensor, the current grid, and how many moves this play
 - Else: argmax (greedy)
 - Return flat cell index
 
-**Verification:** Call `board_to_tensor` on an empty grid as green/red; assert plane shapes and that plane 2 flips correctly. Call `select_move` and assert the returned index corresponds to an empty cell.
+**Verification:** Call `board_to_tensor` on an empty grid as green/red; assert plane shapes and that plane 2 flips correctly. Call `select_move` and assert the returned index corresponds to an empty cell. ✅
 
 ---
 
-## Step 4 — `self_play.py`: `SelfPlayRunner`
+## ~~Step 4 — `self_play.py`: `SelfPlayRunner`~~ ✅ DONE
 
 **Spec ref:** *Self-Play Runner — Game Loop*, *Self-Play Runner — Experience Format*, *Reward Signal*
 
@@ -131,7 +131,7 @@ Opponent networks are always run with `model.eval()` and `torch.no_grad()`.
 
 ---
 
-## Step 5 — `opponent_pool.py`: `RandomAgent` and `OpponentPool`
+## ~~Step 5 — `opponent_pool.py`: `RandomAgent` and `OpponentPool`~~ ✅ DONE
 
 **Spec ref:** *Opponent Pool*, *Opponent Pool — Loading and Running Past Opponents*
 
@@ -157,7 +157,7 @@ All `OPPONENT_POOL_SIZE` networks are held in memory simultaneously.
 
 ---
 
-## Step 6 — `checkpoint.py`: Save and load
+## ~~Step 6 — `checkpoint.py`: Save and load~~ ✅ DONE
 
 **Spec ref:** *Checkpointing*
 
@@ -197,7 +197,7 @@ Scans `checkpoint_dir` for checkpoint files (e.g. `checkpoint_0010.pt`) and retu
 
 ---
 
-## Step 7 — `trainer.py`: Training loop
+## ~~Step 7 — `trainer.py`: Training loop~~ ✅ DONE
 
 **Spec ref:** *Training Loop*, *Training Loop — Baseline*, *Visualisation and Diagnostics — Terminal Metrics*, *Visualisation and Diagnostics — Fixed Benchmark Evaluation*
 
@@ -263,7 +263,7 @@ def main():
 
 ---
 
-## Step 8 — `plot_metrics.py`: Stub
+## ~~Step 8 — `plot_metrics.py`: Stub~~ ✅ DONE
 
 **Spec ref:** *Visualisation and Diagnostics — Metrics Plot Script*
 
@@ -282,7 +282,7 @@ Create the file with a TODO comment:
 
 ---
 
-## Step 9 — `tests_network.py`: Full test suite
+## ~~Step 9 — `tests_network.py`: Full test suite~~ ✅ DONE
 
 **Spec ref:** *Test Cases*
 
