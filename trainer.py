@@ -70,7 +70,9 @@ def reinforce_update(network, optimizer, batch, baseline):
     log_probs      = torch.log_softmax(logits, dim=-1)
     move_log_probs = log_probs.gather(1, moves.unsqueeze(1)).squeeze(1)
 
-    loss = -(move_log_probs * (rewards - baseline)).mean()
+    advantages = rewards - baseline
+    advantages = (advantages - advantages.mean()) / (advantages.std() + 1e-8)
+    loss = -(move_log_probs * advantages).mean()
 
     optimizer.zero_grad()
     loss.backward()
